@@ -29,3 +29,4 @@ using Java Spring Boot and MySQL.
 ## Objective
 Implement an end-to-end DevOps pipeline covering
 all 14 weeks of the DevOps laboratory syllabus.
+Jenkins CI configured successfully.
