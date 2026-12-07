@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+*.pem
+*.key
+docs/
+ansible/
+terraform/
+monitoring/
+security/
