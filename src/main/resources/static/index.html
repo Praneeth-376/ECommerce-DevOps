@@ -1,0 +1,216 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Commerce Product Management</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+header {
+    background: #0f172a;
+    color: white;
+    padding: 25px 40px;
+}
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+.card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px #0000000a;
+}
+input {
+    padding: 12px;
+    margin: 5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    width: 190px;
+}
+button {
+    border: none;
+    background: #2563eb;
+    color: white;
+    padding: 12px 18px;
+    margin: 4px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.delete { background: #dc2626; }
+.edit { background: #059669; }
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+th { background: #f1f5f9; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>E-Commerce Product Management</h1>
+    <p>Product Inventory Dashboard | DevOps Project</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+    <h2 id="formTitle">Add Product</h2>
+
+    <form id="productForm">
+        <input id="name" placeholder="Product Name" required>
+        <input id="category" placeholder="Category" required>
+        <input id="price" type="number" min="0"
+               step="0.01" placeholder="Price" required>
+        <input id="quantity" type="number" min="0"
+               placeholder="Quantity" required>
+
+        <button type="submit">Save Product</button>
+        <button type="button" onclick="resetForm()">Cancel</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Product Inventory</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="products"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+const API = "/api/products";
+const form = document.getElementById("productForm");
+let editingId = null;
+
+async function request(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+        throw new Error("Request failed: " + response.status);
+    }
+    return response;
+}
+
+async function loadProducts() {
+    try {
+        const response = await request(API);
+        const products = await response.json();
+        const tbody = document.getElementById("products");
+
+        tbody.replaceChildren();
+
+        products.forEach(p => {
+            const row = tbody.insertRow();
+
+            [p.id, p.name, p.category,
+             "₹" + p.price, p.quantity].forEach(value => {
+                row.insertCell().textContent = value;
+            });
+
+            const actions = row.insertCell();
+
+            const edit = document.createElement("button");
+            edit.textContent = "Edit";
+            edit.className = "edit";
+            edit.onclick = () => editProduct(p);
+
+            const del = document.createElement("button");
+            del.textContent = "Delete";
+            del.className = "delete";
+            del.onclick = () => deleteProduct(p.id);
+
+            actions.append(edit, del);
+        });
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+form.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const product = {
+        name: document.getElementById("name").value,
+        category: document.getElementById("category").value,
+        price: Number(document.getElementById("price").value),
+        quantity: Number(document.getElementById("quantity").value)
+    };
+
+    try {
+        await request(
+            editingId === null ? API : API + "/" + editingId,
+            {
+                method: editingId === null ? "POST" : "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(product)
+            }
+        );
+
+        resetForm();
+        loadProducts();
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+function editProduct(p) {
+    editingId = p.id;
+    document.getElementById("name").value = p.name;
+    document.getElementById("category").value = p.category;
+    document.getElementById("price").value = p.price;
+    document.getElementById("quantity").value = p.quantity;
+    document.getElementById("formTitle").textContent = "Update Product";
+}
+
+async function deleteProduct(id) {
+    if (confirm("Delete this product?")) {
+        try {
+            await request(API + "/" + id, {method: "DELETE"});
+            resetForm();
+            loadProducts();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+}
+
+function resetForm() {
+    editingId = null;
+    form.reset();
+    document.getElementById("formTitle").textContent = "Add Product";
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>
