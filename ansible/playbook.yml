@@ -1,0 +1,52 @@
+---
+- name: Configure E-Commerce Application Server
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Update package cache
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name:
+          - openjdk-21-jdk
+          - maven
+          - git
+          - curl
+        state: present
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/ecommerce
+        state: directory
+        mode: '0755'
+
+    - name: Copy application JAR
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../target/ecommerce-1.0.0.jar"
+        dest: /opt/ecommerce/ecommerce.jar
+        mode: '0644'
+
+    - name: Create application configuration
+      ansible.builtin.copy:
+        dest: /opt/ecommerce/application.properties
+        content: |
+          spring.application.name=ecommerce
+          server.port=8083
+          management.endpoints.web.exposure.include=health,info,prometheus
+        mode: '0644'
+
+    - name: Verify Java installation
+      ansible.builtin.command: java -version
+      register: java_output
+      changed_when: false
+
+    - name: Display Java version
+      ansible.builtin.debug:
+        var: java_output.stderr_lines
+
+    - name: Display deployment status
+      ansible.builtin.debug:
+        msg: "E-Commerce server configured successfully"
